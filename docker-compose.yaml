@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  student_db:
+    image: mysql:8.0
+    container_name: student_online_db
+    environment:
+      MYSQL_ROOT_PASSWORD: secretpass
+      MYSQL_DATABASE: student_mis
+      MYSQL_USER: student
+      MYSQL_PASSWORD: student_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - student_online_db_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    restart: always
+
+volumes:
+  student_online_db_data:
