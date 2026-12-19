@@ -6,6 +6,7 @@ use App\Models\Submission;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * SubmissionController
@@ -35,7 +36,8 @@ class SubmissionController extends Controller
      */
     public function index()
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
 
         if ($user->isTeacher()) {
             // Teachers see submissions for their projects only
@@ -71,7 +73,13 @@ class SubmissionController extends Controller
      */
     public function create(Project $project)
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        // FIX: Restrict to students only
+        if (! $user->isStudent()) {
+            abort(403);
+        }
 
         // Check if deadline has passed
         if ($project->isPastDeadline()) {
@@ -103,7 +111,13 @@ class SubmissionController extends Controller
      */
     public function store(Request $request, Project $project)
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        // FIX: Restrict to students only
+        if (! $user->isStudent()) {
+            abort(403);
+        }
 
         // Check if deadline has passed
         if ($project->isPastDeadline()) {
@@ -157,7 +171,9 @@ class SubmissionController extends Controller
         $submission->load(['project.teacher', 'student']);
 
         // Check permissions
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        
         if ($user->isStudent() && $submission->student_id !== $user->id) {
             return redirect()->route('submissions.index')
                 ->with('error', 'You do not have permission to view this submission.');
@@ -182,7 +198,8 @@ class SubmissionController extends Controller
      */
     public function edit(Submission $submission)
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
         $submission->load('project');
 
         if ($user->isStudent()) {
@@ -226,7 +243,8 @@ class SubmissionController extends Controller
      */
     public function update(Request $request, Submission $submission)
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
         $submission->load('project');
 
         if ($user->isStudent()) {
@@ -300,7 +318,8 @@ class SubmissionController extends Controller
      */
     public function destroy(Submission $submission)
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
         $submission->load('project');
 
         // Check permissions
@@ -341,7 +360,8 @@ class SubmissionController extends Controller
      */
     public function download(Submission $submission)
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
 
         // Check permissions
         if ($user->isStudent() && $submission->student_id !== $user->id) {
@@ -360,9 +380,9 @@ class SubmissionController extends Controller
         }
 
         // Return file download
-        return Storage::disk('public')->download(
-            $submission->submitted_file,
-            'submission_' . $submission->id . '_' . $submission->student->name . '.' . pathinfo($submission->submitted_file, PATHINFO_EXTENSION)
-        );
+        $filePath = Storage::disk('public')->path($submission->submitted_file);
+        $fileName = 'submission_' . $submission->id . '_' . $submission->student->name . '.' . pathinfo($submission->submitted_file, PATHINFO_EXTENSION);
+
+        return response()->download($filePath, $fileName);
     }
 }

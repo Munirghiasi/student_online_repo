@@ -46,12 +46,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ==========================
     // Submissions - Custom routes FIRST
     // ==========================
-    Route::get('/projects/{project}/submit', [SubmissionController::class, 'create'])
-        ->name('submissions.create');
-    Route::post('/projects/{project}/submit', [SubmissionController::class, 'store'])
-        ->name('submissions.store');
+    
+    // FIX FOR DEMO 4: Restrict submission create and store to students only
+    Route::middleware('student')->group(function () {
+        Route::get('/projects/{project}/submit', [SubmissionController::class, 'create'])
+            ->name('submissions.create');
+        Route::post('/projects/{project}/submit', [SubmissionController::class, 'store'])
+            ->name('submissions.store');
+    });
+
+    // Download route remains outside so teachers can download files
     Route::get('/submissions/{submission}/download', [SubmissionController::class, 'download'])
         ->name('submissions.download');
+        
     Route::post('/projects/{project}/messages', [MessageController::class, 'store'])
         ->name('projects.messages.store');
 
